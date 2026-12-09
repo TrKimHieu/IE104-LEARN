@@ -19,25 +19,49 @@ Website biến tài liệu học (PDF, ảnh) thành bài học, bài tập và 
 
 ## Chạy trên localhost bằng Docker
 
-Cần Docker Desktop. Không cần Node hay cấu hình thêm.
+**Cần có:** Docker Desktop bản có Compose v2 (kiểm tra bằng `docker compose version`), đang chạy, còn trống cổng `8080`, khoảng 6 GB đĩa trống. Không cần cài Node hay cấu hình gì thêm.
+
+**1. Lấy mã nguồn** (cần Git; hoặc giải nén file zip nộp bài rồi vào thư mục đó):
+
+```sh
+git clone https://github.com/TrKimHieu/IE104-LEARN.git
+cd IE104-LEARN
+```
+
+**2. Build và chạy** (làm trong thư mục có file `docker-compose.yml`):
 
 ```sh
 docker compose up --build
 ```
 
-Lần đầu build mất vài phút. Khi các container chạy xong, mở http://localhost:8080.
+Lần đầu build mất vài phút (tùy mạng). Lệnh giữ terminal và in log liên tục. Khi thấy dòng `Container learn-caddy-1 Started` thì đã sẵn sàng; để chạy nền, thêm `-d` (`docker compose up --build -d`).
+
+**3. Mở web:** http://localhost:8080 (tự chuyển đến trang đăng nhập).
 
 | Tài khoản | Email | Mật khẩu | Ghi chú |
 |---|---|---|---|
 | Người học | `demo@learn.ai` | `Demo@12345` | Có sẵn khóa học mẫu |
 | Quản trị | `admin@learn.ai` | `Admin@12345` | Trang `/admin` |
 
-Các tài khoản trên chỉ tồn tại trên máy chạy cục bộ, do bước seed tạo ra.
+Các tài khoản trên chỉ tồn tại trên máy chạy cục bộ, do bước seed tạo ra mỗi lần khởi động.
 
-- Đăng ký tài khoản mới: mã xác minh 6 số **không gửi qua email** (`MAIL_MODE=log`). Xem mã bằng `docker compose logs api`.
-- AI chạy chế độ giả (`LLM_MODE=mock`), không tốn phí và không cần khóa API. Muốn dùng AI thật, đặt `LLM_MODE=live`, `LLM_PROVIDER`, `LLM_API_KEY` trong phần `environment` của `api` và `worker` trong `docker-compose.yml`.
-- Google Analytics 4: đặt `GA_MEASUREMENT_ID=G-XXXXXXXXXX` cho container `web` rồi khởi động lại (không cần build lại). Để trống thì không đo. Sự kiện gửi đi: `sign_up`, `login`, `course_created`, `document_uploaded`, `lessons_generated`, `exercise_submitted`, `review_submitted`. Không gửi email hay tên người dùng.
-- Dừng: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v`.
+**Dùng web:**
+- Đăng xuất: bấm ô chữ cái đầu tên người dùng (cuối thanh bên trái; màn hình hẹp thì ở thanh trên cùng) rồi chọn **Đăng xuất**.
+- Đăng ký tài khoản mới: web vào thẳng trang học, **không yêu cầu nhập mã xác minh email** (mã 6 số chỉ dùng cho app mobile, không thuộc repo này).
+- Quên mật khẩu: thư không gửi đi thật (`MAIL_MODE=log`). Mở link đặt lại mật khẩu trong log: `docker compose logs api` (tìm dòng `Đặt lại mật khẩu LEARN`).
+- AI chạy chế độ giả (`LLM_MODE=mock`), không tốn phí và không cần khóa API. Muốn dùng AI thật, sửa `LLM_MODE=live`, thêm `LLM_PROVIDER`, `LLM_API_KEY` vào phần `environment` của `api` và `worker` trong `docker-compose.yml`, rồi chạy lại `docker compose up -d` (tạo lại container; không cần `--build`).
+- Google Analytics 4: chạy với biến `GA_MEASUREMENT_ID` (không cần build lại). PowerShell: `$env:GA_MEASUREMENT_ID="G-XXXXXXXXXX"; docker compose up -d`. Bash: `GA_MEASUREMENT_ID=G-XXXXXXXXXX docker compose up -d`. Để trống thì không đo. Sự kiện gửi đi: `sign_up`, `login`, `course_created`, `document_uploaded`, `lessons_generated`, `exercise_submitted`, `review_submitted`. Không gửi email hay tên người dùng.
+- Dừng, giữ dữ liệu: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v`.
+
+**Lỗi thường gặp**
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `Cannot connect to the Docker daemon` | Mở Docker Desktop, đợi biểu tượng báo đang chạy, rồi chạy lại |
+| `port is already allocated` hoặc `address already in use` (8080) | Tắt chương trình đang dùng cổng 8080, hoặc đổi `'8080:80'` trong `docker-compose.yml` (mục `caddy`) và cập nhật `APP_URL`, `API_URL`, `S3_PUBLIC_ENDPOINT` cho khớp |
+| `docker: 'compose' is not a docker command` | Cập nhật Docker Desktop lên bản có Compose v2 |
+| Build lỗi tải thư viện | Kiểm tra mạng rồi chạy lại cùng lệnh |
+| Trang trắng hoặc lỗi 502 ngay sau khi chạy | Đợi vài chục giây để API khởi động xong rồi tải lại trang |
 
 ## Kiến trúc
 
