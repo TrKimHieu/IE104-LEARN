@@ -1,0 +1,140 @@
+# Chạy toàn bộ LEARN trên localhost:   docker compose up --build
+# Mở http://localhost:8080  (tài khoản mẫu: xem README).
+# Chỉ dùng cho máy cá nhân: mật khẩu và khóa bên dưới là giá trị mẫu.
+
+name: learn
+
+x-env: &env
+  NODE_ENV: development
+  APP_URL: http://localhost:8080
+  API_URL: http://localhost:8080
+  S3_PUBLIC_ENDPOINT: http://localhost:8080
+  DATABASE_URL: postgresql://learn:learn@postgres:5432/learn?schema=public
+  REDIS_URL: redis://redis:6379
+  S3_ENDPOINT: http://minio:9000
+  S3_BUCKET: learn-documents
+  S3_ACCESS_KEY_ID: minioadmin
+  S3_SECRET_ACCESS_KEY: minioadmin
+  S3_REGION: us-east-1
+  LLM_MODE: mock
+  MAIL_MODE: log
+  BILLING_MODE: demo
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports: ['8080:80']
+    volumes: ['./docker/Caddyfile:/etc/caddy/Caddyfile:ro']
+    depends_on: [web, api, minio]
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+    depends_on: [api]
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    environment:
+      <<: *env
+      HOST: 0.0.0.0
+      PORT: '4000'
+      TRUST_PROXY: '1'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.worker
+    environment: *env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+
+  # Áp migration rồi seed tài khoản mẫu, chạy xong thì thoát.
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+      target: builder
+    command: sh -c "npm run db:deploy -w packages/db && npm run db:seed -w packages/db"
+    environment: *env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: learn
+      POSTGRES_PASSWORD: learn
+      POSTGRES_DB: learn
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U learn']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:709099319add48dfb44aa596a7070d3ddd8dd04d7ae881765719aec29df9e510
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes: ['minio-data:/data']
+
+  # Tạo bucket riêng tư bằng S3 SDK có sẵn trong image API.
+  storage-init:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    environment: *env
+    depends_on: [minio]
+    entrypoint:
+      - node
+      - -e
+      - |
+        const { S3Client, CreateBucketCommand } = require('@aws-sdk/client-s3');
+        const s3 = new S3Client({
+          endpoint: process.env.S3_ENDPOINT,
+          region: process.env.S3_REGION,
+          forcePathStyle: true,
+          credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY },
+        });
+        const done = ['BucketAlreadyExists', 'BucketAlreadyOwnedByYou'];
+        (async () => {
+          for (let i = 1; ; i++) {
+            try { await s3.send(new CreateBucketCommand({ Bucket: process.env.S3_BUCKET })); return; }
+            catch (e) { if (done.includes(e.name)) return; if (i >= 30) throw e; await new Promise((r) => setTimeout(r, 2000)); }
+          }
+        })().then(() => console.log('bucket ready'), (e) => { console.error(e); process.exit(1); });
+    restart: 'no'
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:

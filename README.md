@@ -1,141 +1,76 @@
-<p align="center">
-  <img src="apps/mobile/assets/logo/learn-logo.svg" alt="LEARN" width="160" />
-</p>
+# LEARN: Learning Enhancement and Adaptive Resource Navigator
 
-<h1 align="center">LEARN</h1>
+Website biến tài liệu học (PDF, ảnh) thành bài học, bài tập và flashcard, rồi nhắc ôn theo lặp lại ngắt quãng (SM-2). Đồ án môn IE104: Internet và công nghệ web.
 
-<p align="center"><b>Learning Enhancement and Adaptive Resource Navigator</b><br/>
-Biến tài liệu của bạn thành bài học, bài tập và flashcard, rồi nhắc ôn đúng lúc.</p>
+| | |
+|---|---|
+| Production | `[TODO: link production]` |
+| Repo | https://github.com/TrKimHieu/IE104-LEARN |
+| Video | `[TODO: link video]` |
+| Nhóm | `[TODO: STT nhóm, thành viên, MSSV]` |
 
----
+## Chạy trên localhost bằng Docker
 
-## Giới thiệu
+Cần Docker Desktop. Không cần Node hay cấu hình thêm.
 
-Sinh viên có rất nhiều tài liệu (PDF, slide, ảnh chụp bài giảng) nhưng thiếu một cách học và ôn có hệ thống. LEARN giải quyết việc đó:
+```sh
+docker compose up --build
+```
 
-1. **Tải tài liệu lên** (PDF, ảnh): app trích chữ, kể cả từ ảnh chụp nhờ OCR trên máy.
-2. **AI dựng khoá học**: chia thành bài học, sinh bài tập và chấm điểm.
-3. **AI sinh flashcard** từ tài liệu; người học duyệt thẻ nháp trước khi đưa vào bộ thẻ.
-4. **Ôn tập theo lặp lại ngắt quãng (SRS, SM-2)**: mỗi ngày app chỉ đưa những thẻ sắp quên, kèm thông báo nhắc ôn.
-5. **Giữ động lực**: chuỗi ngày học, điểm kinh nghiệm, bảng xếp hạng bạn học, Pomodoro.
-6. **Học được khi mất mạng**: bài và thẻ đã mở được lưu trên máy.
+Lần đầu build mất vài phút. Khi các container chạy xong, mở http://localhost:8080.
 
-Có hai ứng dụng dùng chung một máy chủ:
+| Tài khoản | Email | Mật khẩu | Ghi chú |
+|---|---|---|---|
+| Người học | `demo@learn.ai` | `Demo@12345` | Có sẵn khóa học mẫu |
+| Quản trị | `admin@learn.ai` | `Admin@12345` | Trang `/admin` |
 
-|                            | Nền tảng                           | Dành cho                                   |
-| -------------------------- | ---------------------------------- | ------------------------------------------ |
-| **Mobile** (`apps/mobile`) | Android, iOS (Expo / React Native) | Học hằng ngày, ôn tập, chụp tài liệu       |
-| **Web** (`apps/web`)       | Trình duyệt (Next.js)              | Soạn và quản lý khoá học trên màn hình lớn |
+Các tài khoản trên chỉ tồn tại trên máy chạy cục bộ, do bước seed tạo ra.
 
-Tài khoản: đăng ký bằng email, **xác minh bằng mã 6 số gửi qua email**, quên mật khẩu bằng mã, xoá tài khoản ngay trong app. Chính sách quyền riêng tư: `/privacy` trên web.
+- Đăng ký tài khoản mới: mã xác minh 6 số **không gửi qua email** (`MAIL_MODE=log`). Xem mã bằng `docker compose logs api`.
+- AI chạy chế độ giả (`LLM_MODE=mock`), không tốn phí và không cần khóa API. Muốn dùng AI thật, đặt `LLM_MODE=live`, `LLM_PROVIDER`, `LLM_API_KEY` trong phần `environment` của `api` và `worker` trong `docker-compose.yml`.
+- Dừng: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v`.
 
 ## Kiến trúc
 
 ```
- Mobile (Expo)  ─┐
-                 ├─ HTTPS ─▶ Caddy ─┬─▶ API (NestJS, :4000) ─┬─▶ PostgreSQL (Prisma)
- Web (Next.js) ──┘                  │                        ├─▶ Redis (hàng đợi, rate limit, mã OTP)
-                                    │                        └─▶ MinIO / S3 (tài liệu tải lên)
-                                    └─▶ Web (:3000)
-                         Worker (BullMQ) ◀── Redis ──▶ trích chữ, gọi LLM sinh khoá học / flashcard
+Trình duyệt ─▶ Caddy :8080 ─┬─▶ Web (Next.js :3000)
+                            ├─▶ API (NestJS :4000) ─┬─▶ PostgreSQL (Prisma)
+                            │                       ├─▶ Redis (hàng đợi BullMQ, rate limit)
+                            └─▶ MinIO (S3)          └─▶ MinIO (tài liệu tải lên)
+                  Worker (BullMQ) ◀── Redis: trích chữ, gọi LLM sinh khóa học và flashcard
 ```
 
-- **API và worker là hai tiến trình riêng**: việc nặng (trích chữ, gọi AI) chạy nền trong worker, API trả lời nhanh.
-- **Hợp đồng dữ liệu dùng chung**: mọi schema request/response viết bằng Zod trong `packages/contracts`. API, web và mobile cùng import nên không lệch kiểu. App mobile so `CONTRACTS_HASH` với `GET /api/v1/meta` để biết mình có đang dùng schema cũ hơn máy chủ không.
-- **Triển khai**: một máy EC2 (AWS, Sydney) chạy Docker Compose (`infra/onebox`). Merge vào `main` thì GitHub Actions build image, chạy migration và deploy.
+| Thành phần | Công nghệ |
+|---|---|
+| Web | Next.js (App Router), Tailwind |
+| API | NestJS, REST `/api/v1`, JWT + refresh token cookie httpOnly |
+| Worker | BullMQ: việc nặng chạy nền, API trả lời nhanh |
+| CSDL | PostgreSQL + Prisma |
+| Lưu file | MinIO (S3 tương thích), tải lên bằng presigned URL |
+| Hợp đồng dữ liệu | Zod trong `packages/contracts`, web và API dùng chung |
 
 ## Cấu trúc mã nguồn
 
 ```
-apps/
-  api/        NestJS REST API, tiền tố /api/v1
-    src/domains/   auth, courses, documents, learning, flashcards, reviews,
-                   gamification, subscriptions, ai, feedback, admin
-                   (mỗi domain: application/ = nghiệp vụ, infrastructure/ = DB/Redis,
-                    presentation/ = controller)
-    src/core/      bảo mật (JWT, rate limit, phân quyền), SRS (SM-2), xử lý lỗi
-    src/infra/     Prisma, Redis, gửi mail (SMTP)
-  worker/     Tiến trình nền: trích chữ tài liệu, sinh khoá học / flashcard bằng LLM
-  compute/    Dịch vụ gọi LLM tách riêng (cổng 4500, xác thực bằng COMPUTE_TOKEN)
-  web/        Next.js (App Router); src/app = route, src/features = tính năng
-  mobile/     Expo Router; src/app = màn hình, src/features = tính năng,
-              src/lib = API client, offline cache (SQLite), thông báo
-packages/
-  contracts/  Schema Zod dùng chung (nguồn sự thật cho API ↔ client)
-  db/         Prisma schema, migration, seed
-  ai/         Lớp gọi nhà cung cấp LLM (OpenAI, Gemini, Anthropic, ...) và prompt
-  config/     ESLint, Prettier, tsconfig dùng chung
-infra/        Dockerfile, Docker Compose (local, sandbox, onebox staging), Caddy
-scripts/      Deploy, sandbox, công cụ contracts
-docs/         STRUCTURE.md, tiến độ (progress/), ghi chú di chuyển (migration/)
+apps/api        NestJS API (domains: auth, courses, documents, learning, flashcards, reviews, ...)
+apps/worker     Tiến trình nền
+apps/web        Giao diện web
+packages/       contracts, db (schema, migration, seed), ai (gọi LLM), config
+infra/          Dockerfile của web, api, worker
+docker/         Caddyfile cho bản chạy local
 ```
 
-Mỗi app có `AGENTS.md` và `README.md` riêng với quy ước chi tiết.
+## Chạy để phát triển (không dùng Docker cho app)
 
-## Cách dùng
-
-### Dùng thử app
-
-- **Web**: mở địa chỉ staging của nhóm, đăng ký bằng email thật, nhập mã trong thư.
-- **Android**: cài bản thử nghiệm qua link Closed Testing trên Google Play (nhóm gửi), hoặc file APK từ workflow `mobile-apk`.
-- **Không có mạng / không có server**: trên màn lỗi kết nối, bấm **Testing** để dùng app với dữ liệu giả.
-
-### Chạy để phát triển
-
-Cần Node 22+, npm và Docker.
+Cần Node 22+.
 
 ```sh
-# 1. Cài một lần ở thư mục gốc (một package-lock.json cho cả repo)
 npm ci
 npm run db:generate
-
-# 2. Bật PostgreSQL, Redis, MinIO
-docker compose -f infra/docker-compose.yml up -d
-
-# 3. Tạo apps/api/.env từ infra/onebox/.env.example (DATABASE_URL, REDIS_URL, JWT, ...)
-#    MAIL_MODE=log: thư (mã xác minh, mã đặt lại) chỉ in ra log, không gửi thật.
-#    LLM_MODE=mock: không gọi AI thật.
-npm run db:migrate
-npm run db:seed
-
-# 4. Chạy API + worker
-npm run dev
-
-# 5. Web hoặc mobile (terminal khác)
-npm run dev:web
-npm run dev:mobile          # quét QR bằng Expo Go / dev build
+docker compose up -d postgres redis minio storage-init   # chỉ hạ tầng
+npm run db:migrate && npm run db:seed
+npm run dev          # API + worker
+npm run dev:web      # web, terminal khác
 ```
 
-App mobile đọc địa chỉ API từ `EXPO_PUBLIC_API_URL` trong `apps/mobile/.env`. Chạy trên điện thoại thật thì đặt IP LAN của máy, ví dụ `http://192.168.1.10:4000`. Không cần backend: `npm run mock -w apps/mobile` chạy API giả.
-
-Gửi email thật: đặt `MAIL_MODE=smtp`, `SMTP_URL=smtps://user%40gmail.com:<app-password>@smtp.gmail.com:465`, `MAIL_FROM`. Không commit file `.env`.
-
-### Kiểm tra trước khi mở PR
-
-```sh
-# Backend (ở gốc)
-npm run lint && npm run typecheck && npm test && npm run test:tooling && npm run build
-
-# Web / mobile
-npm run lint -w apps/web && npm run typecheck -w apps/web
-npm run lint -w apps/mobile && npm run typecheck -w apps/mobile && npm test -w apps/mobile
-```
-
-Sửa `packages/contracts` thì chạy `npm run contracts:hash` và giữ tương thích ngược: app đã cài vẫn gọi máy chủ mới.
-
-### Build app mobile
-
-```sh
-cd apps/mobile
-eas build -p android --profile preview      # APK cài thử
-eas build -p android --profile production   # .aab nộp Google Play
-```
-
-Các profile trong `eas.json` đặt sẵn `EXPO_PUBLIC_API_URL` trỏ staging. `versionCode` tự tăng mỗi lần build production.
-
-## Tài liệu thêm
-
-- `docs/STRUCTURE.md`: quy ước cấu trúc backend.
-- `docs/progress/STATE.md`, `CHECKLIST.md`: tiến độ và việc còn mở.
-- `infra/aws/README.md`: hạ tầng AWS, quy trình deploy staging.
-- Sandbox tích hợp cô lập (DB/cổng riêng, không đụng dữ liệu thật): `npm run sandbox:up`, `npm run build`, `npm run sandbox:verify`, `npm run sandbox:stop`.
+Kiểm tra: `npm run lint && npm run typecheck && npm test`.

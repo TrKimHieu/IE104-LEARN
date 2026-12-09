@@ -20,10 +20,6 @@ apps/api/*
 !apps/api/package.json
 apps/worker/*
 !apps/worker/package.json
-apps/compute/*
-!apps/compute/package.json
-apps/mobile/*
-!apps/mobile/package.json
 packages/ai/*
 !packages/ai/package.json
 packages/config/*

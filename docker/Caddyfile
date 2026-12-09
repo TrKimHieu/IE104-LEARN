@@ -1,0 +1,19 @@
+# Một origin cho web + API + file tải lên: http://localhost:8080
+:80 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+
+	handle /learn-documents/* {
+		request_body {
+			max_size 30MB
+		}
+		reverse_proxy minio:9000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
