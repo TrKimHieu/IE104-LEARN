@@ -16,8 +16,8 @@ Trên Production, người dùng tự đăng ký bằng email thật. Tài kho�
 | Họ tên | MSSV |
 |---|---|
 | Trần Kim Hiệu | 24520513 |
-| Trần Quang Minh | 24520513 |
-| Nguyễn Văn Anh Đức | 24520513 |
+| Trần Quang Minh | 24521088 |
+| Nguyễn Văn Anh Đức | 25520339 |
 
 ## Chạy trên localhost bằng Docker
 
