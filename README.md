@@ -7,7 +7,15 @@ Website biến tài liệu học (PDF, ảnh) thành bài học, bài tập và 
 | Production | `[TODO: link production]` |
 | Repo | https://github.com/TrKimHieu/IE104-LEARN |
 | Video | `[TODO: link video]` |
-| Nhóm | `[TODO: STT nhóm, thành viên, MSSV]` |
+| Nhóm | `[TODO: STT nhóm]` |
+
+## Thành viên
+
+| Họ tên | MSSV |
+|---|---|
+| Trần Kim Hiệu | 24520513 |
+| Trần Quang Minh | 24520513 |
+| Nguyễn Văn Anh Đức | 24520513 |
 
 ## Chạy trên localhost bằng Docker
 
