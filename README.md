@@ -9,6 +9,8 @@ Website biến tài liệu học (PDF, ảnh) thành bài học, bài tập và 
 | Video | `[TODO: link video]` |
 | Nhóm | Nhóm 4, lớp IE104.R11 |
 
+Trên Production, người dùng tự đăng ký bằng email thật. Tài khoản mẫu (`demo@learn.ai`, `admin@learn.ai`) chỉ có ở bản chạy local bên dưới.
+
 ## Thành viên
 
 | Họ tên | MSSV |
