@@ -36,6 +36,7 @@ Các tài khoản trên chỉ tồn tại trên máy chạy cục bộ, do bư�
 
 - Đăng ký tài khoản mới: mã xác minh 6 số **không gửi qua email** (`MAIL_MODE=log`). Xem mã bằng `docker compose logs api`.
 - AI chạy chế độ giả (`LLM_MODE=mock`), không tốn phí và không cần khóa API. Muốn dùng AI thật, đặt `LLM_MODE=live`, `LLM_PROVIDER`, `LLM_API_KEY` trong phần `environment` của `api` và `worker` trong `docker-compose.yml`.
+- Google Analytics 4: đặt `GA_MEASUREMENT_ID=G-XXXXXXXXXX` cho container `web` rồi khởi động lại (không cần build lại). Để trống thì không đo. Sự kiện gửi đi: `sign_up`, `login`, `course_created`, `document_uploaded`, `lessons_generated`, `exercise_submitted`, `review_submitted`. Không gửi email hay tên người dùng.
 - Dừng: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v`.
 
 ## Kiến trúc

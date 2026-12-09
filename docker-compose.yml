@@ -31,6 +31,9 @@ services:
     build:
       context: .
       dockerfile: infra/Dockerfile.web
+    environment:
+      # Để trống = không đo. Đặt GA_MEASUREMENT_ID=G-XXXXXXXXXX khi chạy compose để bật GA4.
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
     depends_on: [api]
 
   api:
