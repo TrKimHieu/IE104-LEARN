@@ -7,7 +7,7 @@ Website biến tài liệu học (PDF, ảnh) thành bài học, bài tập và 
 | Production | `[TODO: link production]` |
 | Repo | https://github.com/TrKimHieu/IE104-LEARN |
 | Video | `[TODO: link video]` |
-| Nhóm | `[TODO: STT nhóm]` |
+| Nhóm | Nhóm 4, lớp IE104.R11 |
 
 ## Thành viên
 
