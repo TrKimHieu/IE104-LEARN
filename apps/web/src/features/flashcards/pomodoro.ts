@@ -111,3 +111,8 @@ export function elapsedFraction(state: TimerState, settings: PomodoroSettings, n
   const total = lengthOf(state.phase, settings);
   return total <= 0 ? 0 : Math.min(1, Math.max(0, 1 - remaining(state, now) / total));
 }
+
+/** Mỗi tài khoản một đồng hồ riêng, dù dùng chung trình duyệt. */
+export function storageKey(userId: string): string {
+  return `learn.pomodoro.${userId}`;
+}

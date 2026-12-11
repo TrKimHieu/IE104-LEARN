@@ -11,6 +11,7 @@ import {
   pause,
   remaining,
   start,
+  storageKey,
   todayKey,
 } from './pomodoro';
 
@@ -138,5 +139,11 @@ describe('elapsedFraction', () => {
     const running = start(brk, t0);
     expect(elapsedFraction(running, settings, t0 + MIN)).toBeCloseTo(0.2, 5);
     expect(elapsedFraction(running, settings, t0 + 60 * MIN)).toBe(1);
+  });
+});
+
+describe('storageKey', () => {
+  it('hai tài khoản không dùng chung khóa lưu', () => {
+    expect(storageKey('a')).not.toBe(storageKey('b'));
   });
 });
