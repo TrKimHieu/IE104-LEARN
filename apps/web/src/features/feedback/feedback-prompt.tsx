@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import type { SubmitFeedbackInput } from '@learn/contracts';
 import { Button, InlineError, Textarea, cn } from '@/components/ui';
 import { errorText } from '@/lib/api-client';
+import { userKey } from '@/lib/user-storage';
 import { useSubmitFeedback } from './feedback-api';
 import {
   askable,
@@ -18,7 +19,7 @@ const SCORES = [1, 2, 3, 4, 5] as const;
 
 function loadHistory(): FeedbackHistory {
   try {
-    return parseHistory(window.localStorage.getItem(KEY));
+    return parseHistory(window.localStorage.getItem(userKey(KEY)));
   } catch {
     return {};
   }
@@ -26,7 +27,7 @@ function loadHistory(): FeedbackHistory {
 
 function saveHistory(history: FeedbackHistory) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(history));
+    window.localStorage.setItem(userKey(KEY), JSON.stringify(history));
   } catch {
     /* bị chặn lưu trữ: có thể bị hỏi lại, không sao */
   }

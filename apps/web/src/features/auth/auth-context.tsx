@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { RegisterInput, LoginInput, UserPublic } from '@learn/contracts';
 import { apiFetch, refreshAccessToken, setAccessToken } from '@/lib/api-client';
 import { track } from '@/lib/analytics';
+import { setStorageOwner } from '@/lib/user-storage';
 
 export type AuthStatus = 'loading' | 'authed' | 'guest';
 
@@ -36,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       try {
         const data = await apiFetch<{ user: UserPublic }>('/api/v1/auth/me');
+        setStorageOwner(data.user.id);
         setUser(data.user);
         setStatus('authed');
       } catch {
@@ -56,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: input,
     });
     setAccessToken(data.accessToken);
+    setStorageOwner(data.user.id);
     setUser(data.user);
     setStatus('authed');
     track('login');
@@ -67,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       { method: 'POST', body: input },
     );
     setAccessToken(data.accessToken);
+    setStorageOwner(data.user.id);
     setUser(data.user);
     setStatus('authed');
     track('sign_up');

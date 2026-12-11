@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { userKey } from '@/lib/user-storage';
 import { DEFAULT_STATE, parseState, type ReminderPermission, type ReminderState } from './reminder';
 
 const KEY = 'learn.reminder';
@@ -17,7 +18,7 @@ function subscribe(onChange: () => void) {
 
 function readRaw(): string | null {
   try {
-    return window.localStorage.getItem(KEY);
+    return window.localStorage.getItem(userKey(KEY));
   } catch {
     return null;
   }
@@ -38,7 +39,7 @@ export function useReminder() {
 
   const save = useCallback((next: ReminderState) => {
     try {
-      window.localStorage.setItem(KEY, JSON.stringify(next));
+      window.localStorage.setItem(userKey(KEY), JSON.stringify(next));
     } catch {
       /* chế độ riêng tư hoặc bị chặn: nhắc ôn chỉ hoạt động trong phiên này */
     }

@@ -839,7 +839,7 @@ function Dropzone({ onFile }: { onFile: (f: File) => void }) {
       <span className="text-xs leading-relaxed text-fg-subtle">
         PDF, Word (DOCX), PowerPoint (PPTX), TXT, Markdown.
         <br />
-        PDF scan được đọc bằng OCR, tối đa 50 trang.
+        PDF scan (ảnh chụp, không có lớp chữ) chưa đọc được.
       </span>
     </label>
   );
