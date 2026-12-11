@@ -118,7 +118,7 @@ export function QuestionCard({
             {index}.
           </span>
         )}
-        <p id={promptId} className="pt-0.5 font-semibold leading-relaxed text-fg">
+        <p id={promptId} className="whitespace-pre-line pt-0.5 font-semibold leading-relaxed text-fg">
           {index !== undefined && <span className="sr-only">Câu {index}. </span>}
           <UserText full>{question.prompt}</UserText>
         </p>

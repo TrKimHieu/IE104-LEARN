@@ -20,36 +20,41 @@ export const QUEST_PASS_SCORE = 70;
  * không chốt theo ngày, nên bài hay thẻ mới hiện ngay.
  */
 export function buildQuests(i: {
-  dueCount: number;
+  /** `undefined` khi chưa tải được. */
+  dueCount: number | undefined;
+  /** Tổng số thẻ của mọi bộ; `undefined` khi chưa tải được. */
+  cardCount: number | undefined;
   history: HistoryItem[];
   xpToday: number | undefined;
   today: string;
 }): Quest[] {
-  const reviewDone = i.dueCount === 0;
   const passedToday = i.history.some(
     (h) =>
       todayKey(new Date(h.createdAt)) === i.today &&
       h.maxScore > 0 &&
       (h.score / h.maxScore) * 100 >= QUEST_PASS_SCORE,
   );
-  const quests: Quest[] = [
-    {
+  const quests: Quest[] = [];
+  // Chưa có thẻ nào (hoặc chưa tải xong) thì không có gì để ôn: không tính là đã xong.
+  if (i.dueCount !== undefined && i.cardCount !== undefined && i.cardCount > 0) {
+    const reviewDone = i.dueCount === 0;
+    quests.push({
       id: 'review',
       title: 'Ôn hết thẻ đến hạn',
       value: reviewDone ? 1 : 0,
       target: 1,
       done: reviewDone,
       href: reviewDone ? null : '/review',
-    },
-    {
-      id: 'lesson',
-      title: `Hoàn thành 1 bài với điểm ≥ ${QUEST_PASS_SCORE}`,
-      value: passedToday ? 1 : 0,
-      target: 1,
-      done: passedToday,
-      href: null,
-    },
-  ];
+    });
+  }
+  quests.push({
+    id: 'lesson',
+    title: `Hoàn thành 1 bài với điểm ≥ ${QUEST_PASS_SCORE}`,
+    value: passedToday ? 1 : 0,
+    target: 1,
+    done: passedToday,
+    href: null,
+  });
   // Máy chủ cũ (trước contracts 1.9.0) không trả XP.
   if (i.xpToday !== undefined) {
     const value = Math.min(i.xpToday, QUEST_XP_TARGET);

@@ -1,7 +1,7 @@
 'use client';
 
 import { ButtonLink, Card, Icon, ProgressBar, Skeleton, cn, type IconName } from '@/components/ui';
-import { useDueCount } from '@/features/flashcards/flashcards-api';
+import { useDecks, useDueCount } from '@/features/flashcards/flashcards-api';
 import { useProgressHistory, useProgressOverview } from '@/features/learning/learning-api';
 import { todayKey } from '@/lib/today-store';
 import { buildQuests, type QuestId } from './daily-quests';
@@ -14,6 +14,7 @@ const ICON: Record<QuestId, IconName> = { review: 'layers', lesson: 'book', xp: 
 export function QuestList() {
   const overview = useProgressOverview();
   const due = useDueCount();
+  const decks = useDecks();
   const history = useProgressHistory(HISTORY_LIMIT);
 
   if (overview.isError) return null;
@@ -21,7 +22,8 @@ export function QuestList() {
 
   const { activeStreak, xpToday, dailyXpCap } = overview.data;
   const quests = buildQuests({
-    dueCount: due.data ?? 0,
+    dueCount: due.data,
+    cardCount: decks.data?.decks.reduce((n, d) => n + d.cardCount, 0),
     history: history.data?.items ?? [],
     xpToday,
     today: todayKey(),

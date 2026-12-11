@@ -100,6 +100,28 @@ describe('buildLessonRows', () => {
     expect(rows.questions[0]?.correctAnswer).toEqual({ correctIndex: 1 });
   });
 
+  it('TRUE_FALSE giữ mệnh đề cần đánh giá trong đề bài, không lặp khi đề đã có', () => {
+    const base = lesson('A', 1);
+    const tf = (prompt: string) => ({
+      type: 'TRUE_FALSE' as const,
+      prompt,
+      statement: 'Được phép nhảy từ h1 xuống h4.',
+      answer: false,
+      explanation: 'Không nên bỏ cấp tiêu đề.',
+      sourceChunkId: 'chunk-1',
+    });
+    base.exercises[0]!.questions = [
+      tf('Đánh giá tình huống sau.'),
+      tf('Đúng hay sai: Được phép nhảy từ h1 xuống h4.'),
+    ];
+    const rows = buildLessonRows([{ lesson: base, confidence: 'HIGH' }], ctx);
+
+    expect(rows.questions.map((q) => q.prompt)).toEqual([
+      'Đánh giá tình huống sau.\n“Được phép nhảy từ h1 xuống h4.”',
+      'Đúng hay sai: Được phép nhảy từ h1 xuống h4.',
+    ]);
+  });
+
   it('danh sách rỗng trả về 4 mảng rỗng, không ném lỗi', () => {
     const rows = buildLessonRows([], ctx);
     expect(rows).toEqual({ lessons: [], exercises: [], questions: [], options: [] });

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Card, ErrorState, Skeleton } from '@/components/ui';
-import { useDueCount } from '@/features/flashcards/flashcards-api';
+import { useDecks, useDueCount } from '@/features/flashcards/flashcards-api';
 import { buildQuests } from '@/features/home/daily-quests';
 import { useProgressHistory, useProgressOverview } from '@/features/learning/learning-api';
 import { relativeTime } from '@/lib/format';
@@ -26,11 +26,18 @@ export default function ProgressPage() {
   usePageTitle('Tiến độ');
   const overview = useProgressOverview();
   const due = useDueCount();
+  const decks = useDecks();
   const history = useProgressHistory(HISTORY_LIMIT);
   const stats = overview.data;
   const items = history.data?.items ?? [];
   const quests = stats
-    ? buildQuests({ dueCount: due.data ?? 0, history: items, xpToday: stats.xpToday, today: todayKey() })
+    ? buildQuests({
+        dueCount: due.data,
+        cardCount: decks.data?.decks.reduce((n, d) => n + d.cardCount, 0),
+        history: items,
+        xpToday: stats.xpToday,
+        today: todayKey(),
+      })
     : [];
   const completed = quests.filter((q) => q.done).length;
 

@@ -589,7 +589,7 @@ export function buildLessonRows(
           exerciseId,
           orderIndex: qi,
           type: q.type,
-          prompt: q.prompt,
+          prompt: promptOf(q),
           explanation: q.explanation,
           correctAnswer: correctAnswerOf(q) as never,
           sourceChunkId: q.sourceChunkId,
@@ -612,6 +612,15 @@ export function buildLessonRows(
   });
 
   return rows;
+}
+
+/**
+ * TRUE_FALSE: mệnh đề cần đánh giá nằm ở `statement`, mà bảng Question chỉ có `prompt`, nên phải
+ * ghép vào đề; bỏ qua thì người học chỉ thấy "…trong tình huống sau" mà không có tình huống.
+ */
+function promptOf(q: LessonOutputT['exercises'][number]['questions'][number]): string {
+  if (q.type !== 'TRUE_FALSE' || q.prompt.includes(q.statement)) return q.prompt;
+  return `${q.prompt}\n“${q.statement}”`;
 }
 
 /**
