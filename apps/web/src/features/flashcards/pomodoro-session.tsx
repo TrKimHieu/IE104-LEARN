@@ -10,22 +10,25 @@ import {
   pause,
   remaining,
   start,
+  storageKey,
   todayKey,
   type DayCount,
   type Phase,
   type PomodoroSettings,
   type TimerState,
 } from './pomodoro';
-const KEY = 'learn.pomodoro';
+/** Khóa dùng chung của bản cũ: không biết của tài khoản nào nên bỏ. */
+const LEGACY_KEY = 'learn.pomodoro';
 interface Stored {
   settings: PomodoroSettings;
   timer: TimerState;
   day: DayCount | null;
 }
 
-function load(): Stored {
+function load(key: string): Stored {
   try {
-    const raw = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as {
+    window.localStorage.removeItem(LEGACY_KEY);
+    const raw = JSON.parse(window.localStorage.getItem(key) ?? 'null') as {
       settings?: unknown;
       timer?: unknown;
       day?: DayCount;
@@ -43,9 +46,9 @@ function load(): Stored {
   }
 }
 
-function save(value: Stored) {
+function save(key: string, value: Stored) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(value));
+    window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
     /* bị chặn lưu trữ: bộ đếm vẫn chạy, chỉ không nhớ khi tải lại */
   }
@@ -63,16 +66,17 @@ function notify(finished: Phase) {
   }
 }
 
-function useSession() {
+function useSession(userId: string) {
+  const key = storageKey(userId);
   const [stored, setStored] = useState<Stored | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [finished, setFinished] = useState<Phase | null>(null);
 
-  useEffect(() => setStored(load()), []);
+  useEffect(() => setStored(load(key)), [key]);
 
   const update = (next: Stored) => {
     setStored(next);
-    save(next);
+    save(key, next);
   };
 
   useEffect(() => {
@@ -118,8 +122,8 @@ function useSession() {
   return { stored, now, finished, clock, update, setFinished, toggle, startFocus };
 }
 const Session = createContext<ReturnType<typeof useSession> | null>(null);
-export function PomodoroProvider({ children }: { children: ReactNode }) {
-  const session = useSession();
+export function PomodoroProvider({ userId, children }: { userId: string; children: ReactNode }) {
+  const session = useSession(userId);
   return <Session.Provider value={session}>{children}</Session.Provider>;
 }
 export function usePomodoro() {

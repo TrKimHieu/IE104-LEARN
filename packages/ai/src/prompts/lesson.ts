@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { LessonOutput } from '../schemas/output';
 
 /**
+ * lesson@4: đề bài phải tự đủ nghĩa; TRUE_FALSE đặt mệnh đề ở `statement`.
  * lesson@3: nhận độ khó người dùng chọn khi sinh bài (trước đây `params.difficulty` bị bỏ qua).
  * lesson@2: nhúng JSON Schema đầy đủ — lesson@1 chỉ nêu tên trường, model thật bịa giá trị enum.
  */
-export const LESSON_PROMPT_VERSION = 'lesson@3';
+export const LESSON_PROMPT_VERSION = 'lesson@4';
 
 export type LessonDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
@@ -46,6 +47,8 @@ export function lessonPrompt(ctx: LessonContext): string {
     `- Bài tập: 1–5 exercise, mỗi exercise 1–10 câu hỏi.`,
     `- MULTIPLE_CHOICE phải đúng 4 options, đúng một đáp án đúng, không có "Tất cả đáp án trên".`,
     `- giải thích (explanation) không được lặp nguyên văn prompt.`,
+    `- Câu hỏi phải tự đủ nghĩa: nhắc tới tình huống, đoạn mã hay ví dụ nào thì phải chép đầy đủ vào câu hỏi.`,
+    `- TRUE_FALSE: "statement" là mệnh đề đầy đủ cần xét đúng/sai; nó được hiển thị ngay dưới "prompt".`,
     `- Độ khó bài tập: "difficulty" của mọi exercise là "${ctx.difficulty ?? 'MEDIUM'}". ${DIFFICULTY_GUIDE[ctx.difficulty ?? 'MEDIUM']}`,
   ];
   if (ctx.previousError) {

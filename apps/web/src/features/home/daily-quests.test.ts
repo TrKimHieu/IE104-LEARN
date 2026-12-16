@@ -16,7 +16,7 @@ const item = (score: number, createdAt: string): HistoryItem => ({
   maxScore: 100,
   createdAt,
 });
-const base = { dueCount: 0, history: [] as HistoryItem[], xpToday: 0, today };
+const base = { dueCount: 0, cardCount: 3, history: [] as HistoryItem[], xpToday: 0, today };
 const quest = (qs: ReturnType<typeof buildQuests>, id: string) => qs.find((q) => q.id === id);
 
 describe('buildQuests', () => {
@@ -33,6 +33,15 @@ describe('buildQuests', () => {
 
   it('review xong khi không còn thẻ', () => {
     expect(quest(buildQuests(base), 'review')).toMatchObject({ value: 1, done: true, href: null });
+  });
+
+  it('không có quest ôn thẻ khi chưa có thẻ nào', () => {
+    expect(quest(buildQuests({ ...base, cardCount: 0 }), 'review')).toBeUndefined();
+  });
+
+  it('không có quest ôn thẻ khi số liệu chưa tải xong', () => {
+    expect(quest(buildQuests({ ...base, dueCount: undefined }), 'review')).toBeUndefined();
+    expect(quest(buildQuests({ ...base, cardCount: undefined }), 'review')).toBeUndefined();
   });
 
   it('lesson xong khi có bài hôm nay đạt từ 70 điểm', () => {

@@ -1,9 +1,11 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { RegisterInput, LoginInput, UserPublic } from '@learn/contracts';
 import { apiFetch, refreshAccessToken, setAccessToken } from '@/lib/api-client';
 import { track } from '@/lib/analytics';
+import { setStorageOwner } from '@/lib/user-storage';
 
 export type AuthStatus = 'loading' | 'authed' | 'guest';
 
@@ -21,6 +23,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<UserPublic | null>(null);
+  const queryClient = useQueryClient();
 
   /** Khởi động app → thử refresh để lấy access token + hồ sơ (cookie httpOnly). */
   useEffect(() => {
@@ -34,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       try {
         const data = await apiFetch<{ user: UserPublic }>('/api/v1/auth/me');
+        setStorageOwner(data.user.id);
         setUser(data.user);
         setStatus('authed');
       } catch {
@@ -54,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: input,
     });
     setAccessToken(data.accessToken);
+    setStorageOwner(data.user.id);
     setUser(data.user);
     setStatus('authed');
     track('login');
@@ -65,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       { method: 'POST', body: input },
     );
     setAccessToken(data.accessToken);
+    setStorageOwner(data.user.id);
     setUser(data.user);
     setStatus('authed');
     track('sign_up');
@@ -79,8 +85,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAccessToken(null);
       setUser(null);
       setStatus('guest');
+      // Dữ liệu đã tải của tài khoản này không được còn lại cho người đăng nhập sau.
+      queryClient.clear();
     }
-  }, []);
+  }, [queryClient]);
 
   const logoutAll = useCallback(async () => {
     try {
@@ -91,8 +99,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAccessToken(null);
       setUser(null);
       setStatus('guest');
+      // Dữ liệu đã tải của tài khoản này không được còn lại cho người đăng nhập sau.
+      queryClient.clear();
     }
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ status, user, login, register, logout, logoutAll }),

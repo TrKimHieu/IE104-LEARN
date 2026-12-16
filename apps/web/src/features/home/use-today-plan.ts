@@ -9,6 +9,7 @@ import {
   useProgressOverview,
 } from '@/features/learning/learning-api';
 import { TODAY_KEY, todayKey } from '@/lib/today-store';
+import { userKey } from '@/lib/user-storage';
 import { seenStudyDayToKeep } from './mood';
 import { buildTasks, parsePlan, planGate, reconcile, retriedToday, type SavedPlan, type TodayInputs } from './today-plan';
 import { useNextLessons } from './use-next-lessons';
@@ -20,7 +21,7 @@ const MOOD_KEY = 'learn.mood';
 
 export function readStorage(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return localStorage.getItem(userKey(key));
   } catch {
     return null;
   }
@@ -28,7 +29,7 @@ export function readStorage(key: string): string | null {
 
 export function writeStorage(key: string, value: string) {
   try {
-    localStorage.setItem(key, value);
+    localStorage.setItem(userKey(key), value);
   } catch {
     // storage unavailable: the plan just isn't kept across visits
   }
